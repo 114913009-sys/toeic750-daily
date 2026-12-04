@@ -624,27 +624,62 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--sheet); ou
     },
   ];
 
+  const SCHEDULED_BANK = [
+    {
+      publishedOn: "2026-12-04",
+      date: "2026-12-08",
+      round: 36,
+      topic: "主題：設備租借與歸還",
+      passages: {
+        g6: {"kind": "E-mail", "title": "From: Beacon Equipment Rentals / Subject: Returning Your Floor Polisher", "text": "Dear Ms. Ramos,\n\nYour floor polisher is due back at 5:00 P.M. on June 18. If you need to keep it longer, please call us before noon that day. Extensions are subject to [7], as another customer may have reserved the equipment.\n\n[8] The side gate is wide enough for vans and leads directly to the returns counter.\n\nSincerely,\nBeacon Equipment Rentals"},
+        g7: {"kind": "Notice", "title": "Workshop Equipment Checkout: Changes Effective July 1", "text": "New borrowers must complete a 20-minute safety briefing before collecting any power tools. Briefings are offered at 9:30 A.M. on Mondays and Thursdays. Staff members who have already completed the briefing can reserve tools through the staff portal.\n\nTools are normally due back by 4:30 P.M. on the day of collection. To keep a tool overnight, submit an extension request through the portal by 3:00 P.M. and wait for approval. If you notice that a tool is damaged, stop using it and report the problem to the equipment desk immediately."},
+      },
+      questions: [
+        {"part": "P2", "prompt": "Do you know where I can pick up the rental van?", "options": ["I rented it for two days.", "At the loading bay behind the office.", "Yes, it has enough room."], "answer": 1, "explanation": "where 問取車地點。B 指出辦公室後方的裝卸區。A 說明租期，C 說明車內空間。", "vocab": [["pick up", "領取"], ["loading bay", "裝卸區"]]},
+        {"part": "P2", "prompt": "Why hasn't the projector been returned yet?", "options": ["At the reception desk.", "The rental cost is fifty dollars.", "The training session is still going on."], "answer": 2, "explanation": "Why 問尚未歸還的原因。C 說培訓還在進行，說明投影機仍有使用需求。", "vocab": [["projector", "投影機"], ["go on", "持續進行"]]},
+        {"part": "P5", "stem": "The rental fee covers ______ and pickup within the city limits.", "options": ["delivery", "deliver", "delivered", "deliverable"], "answer": 0, "explanation": "covers 後面接名詞作受詞。delivery 和 pickup 並列，表示租金包含市區內的送貨與取件。", "vocab": [["rental fee", "租金"], ["city limits", "市界"]]},
+        {"part": "P5", "stem": "Customers must return all accessories ______ they were included in the original rental package.", "options": ["unless", "during", "despite", "if"], "answer": 3, "explanation": "if 引導條件，表示原本隨租借組合附上的配件都必須歸還。unless 會把條件反過來。", "vocab": [["accessory", "配件"], ["rental package", "租借組合"]]},
+        {"part": "P5", "stem": "All power cords should be ______ coiled before the devices are placed in storage.", "options": ["neatness", "neatly", "neat", "neaten"], "answer": 1, "explanation": "空格修飾過去分詞 coiled，需用副詞 neatly，表示電源線應整齊捲好。", "vocab": [["power cord", "電源線"], ["coil", "捲成圈"]]},
+        {"part": "P5", "stem": "Any employee wishing to borrow a ladder is required ______ a checkout form.", "options": ["completes", "completion", "to complete", "completed"], "answer": 2, "explanation": "be required to + 原形動詞表示「必須做某事」。to complete a checkout form 是必須填妥借用表。", "vocab": [["ladder", "梯子"], ["checkout form", "借用登記表"]]},
+        {"part": "P6", "stem": "Choose the option that best fits blank (7).", "group": "g6", "options": ["delivery", "inspection", "promotion", "availability"], "answer": 3, "explanation": "subject to availability 表示要看設備是否還能續租。下一句提到設備可能已被其他客戶預約，正好解釋原因。", "vocab": [["extension", "延長期限"], ["subject to availability", "視供應情況而定"]]},
+        {"part": "P6", "stem": "Choose the sentence that best fits blank (8).", "group": "g6", "options": ["The rental period begins in the morning.", "Please use the side gate when bringing the machine back.", "Your deposit was paid by credit card.", "The floor polisher comes with two extra pads."], "answer": 1, "explanation": "B 指示還設備時走側門，下一句接著說明側門可讓廂型車通行，並直達歸還櫃檯。", "vocab": [["side gate", "側門"], ["returns counter", "歸還櫃檯"]]},
+        {"part": "P7", "stem": "What must first-time borrowers do before collecting a power tool?", "group": "g7", "options": ["Request an overnight extension.", "Reserve a van.", "Attend a safety briefing.", "Report to the equipment desk before 3:00 P.M."], "answer": 2, "explanation": "公告第一句寫明，首次借用者必須先完成 20 分鐘的安全說明才能領取電動工具。", "vocab": [["first-time borrower", "首次借用者"], ["safety briefing", "安全說明"]]},
+        {"part": "P7", "stem": "What should an employee do to keep a tool overnight?", "group": "g7", "options": ["Apply online by 3:00 P.M. and wait for approval.", "Return it by 4:30 P.M. and collect it the following morning.", "Book a second safety briefing.", "Call the equipment desk after closing."], "answer": 0, "explanation": "第二段寫明，若要借用過夜，必須在下午 3 點前透過入口網站提出延長申請並等候核准。4:30 是當日歸還的一般期限。", "vocab": [["overnight", "過夜"], ["approval", "核准"]]},
+      ],
+    },
+  ];
+
   const START = "2026-10-22";
   const EXPANSION = "2026-12-03";
   const dnum = (s) => Date.parse(s) / 86400000;
   const dstr = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
   const oldCount = BANK.length;
-  const allRounds = BANK.concat(ADDITIONAL_BANK);
-  const N = allRounds.length;
+  const rotation = BANK.concat(ADDITIONAL_BANK);
+  const scheduled = new Map(SCHEDULED_BANK
+    .filter((day) => day.publishedOn <= today)
+    .map((day) => [dnum(day.date), day]));
+  const N = rotation.length + scheduled.size;
   const t0 = dnum(today), s0 = dnum(START), expansion = dnum(EXPANSION);
-  const seriesEnd = expansion + ADDITIONAL_BANK.length - 1;
   const showNewRounds = t0 >= expansion - 1;
-  const planned = showNewRounds ? Math.max(0, seriesEnd - t0) : 0;
-  const archiveSize = showNewRounds ? N : oldCount;
+  const upcoming = new Set([...scheduled.keys()].filter((n) => n > t0));
+  if (showNewRounds) {
+    for (let n = Math.max(t0 + 1, expansion); n < expansion + ADDITIONAL_BANK.length; n++) {
+      upcoming.add(n);
+    }
+  }
+
   function dailyRound(n) {
-    // Match the original date-to-round mapping for saved answers before the expansion.
+    if (scheduled.has(n)) return scheduled.get(n);
+    // Keep the original rotation fixed so saved answers always match their date.
     const idx = n < expansion
       ? ((n - s0) % oldCount + oldCount) % oldCount
-      : (oldCount + n - expansion) % N;
-    return { ...allRounds[idx], date: dstr(n), round: idx + 1 };
+      : (oldCount + n - expansion) % rotation.length;
+    return { ...rotation[idx], date: dstr(n), round: idx + 1 };
   }
-  for (let k = 0; k < archiveSize - planned; k++) S.days.push(dailyRound(t0 - k));
-  for (let k = 1; k <= planned; k++) S.days.push(dailyRound(t0 + k));
+
+  const archiveSize = showNewRounds ? N : oldCount;
+  for (let k = 0; k < archiveSize - upcoming.size; k++) S.days.push(dailyRound(t0 - k));
+  [...upcoming].sort((a, b) => a - b).forEach((n) => S.days.push(dailyRound(n)));
   S.dbState = "ready";
   $("syncNote").textContent = "作答紀錄存在這台裝置的瀏覽器。題庫共 " + N + " 回，每天自動輪替。";
   pickInitial();
