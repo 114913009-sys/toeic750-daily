@@ -1,5 +1,5 @@
 // 多益 750 每日十題 — offline cache. Bump VERSION when files change.
-const VERSION = "toeic750-v2";
+const VERSION = "toeic750-v3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const audioFolder = new URL("audio/", self.registration.scope).pathname;
 
@@ -22,7 +22,7 @@ async function serveAudio(request, range) {
   const cache = await caches.open(VERSION);
   let response = await cache.match(request.url);
   if (!response) {
-    response = await fetch(request.url);
+    response = await fetch(request.url, { cache: "no-cache" });
     if (response.status !== 200) return response;
     await cache.put(request.url, response.clone()).catch(() => {});
   }
